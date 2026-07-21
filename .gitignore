@@ -1,0 +1,36 @@
+# Compiled Java Class Files
+*.class
+
+# Maven Output Directory
+target/
+
+# Package Files
+*.jar
+*.war
+*.ear
+*.rar
+
+# IntelliJ IDEA Settings
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Eclipse IDE Settings
+.metadata/
+bin/
+.tmp/
+.classpath
+.project
+.settings/
+
+# VS Code Settings
+.vscode/
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+
+# Log Files
+*.log

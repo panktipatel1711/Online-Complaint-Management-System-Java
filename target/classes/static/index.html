@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Complaint Management Dashboard</title>
+    <!-- Bootstrap 5 CSS for UI -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .navbar { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); }
+        .card { border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .badge-open { background-color: #ffc107; color: #000; }
+        .badge-in_progress { background-color: #0d6efd; }
+        .badge-resolved { background-color: #198754; }
+        .badge-closed { background-color: #6c757d; }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <nav class="navbar navbar-dark mb-4">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">🏛️ Enterprise Complaint Portal (AI Assisted)</span>
+            <span id="userInfo" class="text-light fw-bold">Not Logged In</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- SECTION 1: LOGIN -->
+        <div id="loginSection" class="row justify-content-center">
+            <div class="col-md-5">
+                <div class="card p-4">
+                    <h4 class="mb-3 text-center">System Login</h4>
+                    <div class="mb-3">
+                        <label class="form-label">Email address</label>
+                        <input type="email" id="loginEmail" class="form-control" value="admin@example.com">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="loginPassword" class="form-control" value="admin123">
+                    </div>
+                    <button onclick="login()" class="btn btn-primary w-100">Login to Dashboard</button>
+                    <small class="text-muted d-block mt-2 text-center">
+                        Demo Accounts: admin@example.com (Pass: admin123) | user@example.com (Pass: user123)
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: DASHBOARD (Login થયા પછી દેખાશે) -->
+        <div id="dashboardSection" class="d-none">
+            
+            <div class="row mb-4">
+                <!-- Submit Complaint Form -->
+                <div class="col-md-5 mb-3">
+                    <div class="card p-4">
+                        <h5 class="card-title mb-3">📝 Register New Complaint</h5>
+                        <div class="mb-2">
+                            <label class="form-label">Title</label>
+                            <input type="text" id="compTitle" class="form-control" placeholder="e.g. Lab Projector flickering" onkeyup="aiSuggest()">
+                        </div>
+                        
+                        <!-- AI Recommendation Banner -->
+                        <div id="aiBanner" class="alert alert-info py-2 d-none" style="font-size: 0.85rem;">
+                            🤖 <strong>AI Assistant Suggestion:</strong> Category: <span id="aiCat">Facility</span> | Priority: <span id="aiPrio">High</span>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label">Category</label>
+                            <select id="compCategory" class="form-select">
+                                <option value="Facility">Facility</option>
+                                <option value="IT">IT</option>
+                                <option value="Academic">Academic</option>
+                                <option value="Finance">Finance</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Priority</label>
+                            <select id="compPriority" class="form-select">
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea id="compDesc" class="form-control" rows="3" placeholder="Describe the issue in detail..."></textarea>
+                        </div>
+                        <button onclick="submitComplaint()" class="btn btn-success w-100">Submit Ticket</button>
+                    </div>
+                </div>
+
+                <!-- Complaint List Table -->
+                <div class="col-md-7">
+                    <div class="card p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="card-title mb-0">📊 Complaint Tickets</h5>
+                            <button onclick="loadComplaints()" class="btn btn-sm btn-outline-secondary">🔄 Refresh</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Title</th>
+                                        <th>Category</th>
+                                        <th>Priority</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="complaintTableBody">
+                                    <!-- Dynamic rows loaded via API -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- JavaScript Engine -->
+    <script>
+        let authToken = "";
+        let currentUserRole = "";
+
+        // Login API Call
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                authToken = data.token;
+                currentUserRole = data.role;
+                document.getElementById('userInfo').innerText = `Role: ${data.role} | ID: ${data.userId}`;
+                document.getElementById('loginSection').classList.add('d-none');
+                document.getElementById('dashboardSection').classList.remove('d-none');
+                loadComplaints();
+            } else {
+                alert('Invalid Credentials!');
+            }
+        }
+
+        // AI Categorization Rule Simulation
+        function aiSuggest() {
+            const title = document.getElementById('compTitle').value.toLowerCase();
+            const aiBanner = document.getElementById('aiBanner');
+            
+            if (title.length > 3) {
+                aiBanner.classList.remove('d-none');
+                if (title.includes('projector') || title.includes('wifi') || title.includes('server')) {
+                    document.getElementById('aiCat').innerText = "IT / Facility";
+                    document.getElementById('aiPrio').innerText = "High";
+                    document.getElementById('compCategory').value = title.includes('wifi') ? "IT" : "Facility";
+                    document.getElementById('compPriority').value = "High";
+                } else if (title.includes('fee') || title.includes('payment')) {
+                    document.getElementById('aiCat').innerText = "Finance";
+                    document.getElementById('aiPrio').innerText = "Medium";
+                    document.getElementById('compCategory').value = "Finance";
+                } else {
+                    document.getElementById('aiCat').innerText = "General";
+                    document.getElementById('aiPrio').innerText = "Low";
+                }
+            } else {
+                aiBanner.classList.add('d-none');
+            }
+        }
+
+        // Submit Complaint API Call
+        async function submitComplaint() {
+            const title = document.getElementById('compTitle').value;
+            const category = document.getElementById('compCategory').value;
+            const priority = document.getElementById('compPriority').value;
+            const description = document.getElementById('compDesc').value;
+
+            const res = await fetch('/api/complaints', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'X-Auth': authToken
+                },
+                body: JSON.stringify({ title, category, priority, description })
+            });
+
+            if (res.ok) {
+                alert('Complaint Created Successfully!');
+                document.getElementById('compTitle').value = '';
+                document.getElementById('compDesc').value = '';
+                loadComplaints();
+            } else {
+                alert('Error submitting complaint! Check field lengths.');
+            }
+        }
+
+        // Load Complaints API Call
+        async function loadComplaints() {
+            const url = currentUserRole === 'ADMIN' ? '/api/complaints/search' : '/api/complaints/mine';
+            const res = await fetch(url, {
+                headers: { 'X-Auth': authToken }
+            });
+
+            if (res.ok) {
+                const list = await res.json();
+                const tbody = document.getElementById('complaintTableBody');
+                tbody.innerHTML = '';
+
+                list.forEach(c => {
+                    const statusClass = `badge-${c.status.toLowerCase()}`;
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>#${c.id}</strong></td>
+                            <td>${c.title}</td>
+                            <td><span class="badge bg-secondary">${c.category}</span></td>
+                            <td><span class="badge bg-outline-dark">${c.priority}</span></td>
+                            <td><span class="badge ${statusClass}">${c.status}</span></td>
+                            <td>
+                                ${currentUserRole === 'ADMIN' && c.status === 'OPEN' ? 
+                                `<button class="btn btn-sm btn-primary" onclick="updateStatus(${c.id}, 'RESOLVED')">Resolve</button>` : ''}
+                                ${currentUserRole === 'USER' && c.status === 'RESOLVED' ? 
+                                `<button class="btn btn-sm btn-success" onclick="updateStatus(${c.id}, 'CLOSED')">Close</button>` : ''}
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        // Update Status API Call
+        async function updateStatus(id, newStatus) {
+            const res = await fetch(`/api/complaints/${id}/status`, {
+                method: 'PATCH',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'X-Auth': authToken
+                },
+                body: JSON.stringify({ status: newStatus })
+            });
+
+            if (res.ok) {
+                loadComplaints();
+            } else {
+                alert('Cannot update status!');
+            }
+        }
+    </script>
+</body>
+</html>
